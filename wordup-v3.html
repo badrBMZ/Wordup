@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WordUp AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Literata:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#1a1714;--paper:#f5f0e8;--cream:#ede8dc;--warm:#e8e0d0;
+  --accent:#c8472a;--accent2:#3a6b8a;--gold:#b8860b;--green:#2d8a4e;
+  --muted:#7a7268;--border:rgba(26,23,20,0.12);--r:6px;
+}
+body{background:var(--paper);color:var(--ink);font-family:'Literata',Georgia,serif;min-height:100vh}
+body::after{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(26,23,20,0.04) 1px,transparent 1px);background-size:24px 24px;pointer-events:none;z-index:0}
+.app{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:28px 20px 80px}
+
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:2px solid var(--ink)}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;letter-spacing:-.5px}
+.logo .tag{background:var(--accent);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:2px;vertical-align:middle;margin-left:4px;letter-spacing:.1em}
+.header-right{display:flex;gap:12px;align-items:center}
+.streak-badge{font-family:'Syne',sans-serif;font-size:12px;color:var(--muted);text-align:right}
+.streak-num{font-size:22px;font-weight:700;color:var(--accent);display:block}
+.report-btn{background:var(--ink);color:var(--paper);border:none;padding:8px 14px;border-radius:var(--r);font-family:'Syne',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:background .15s;white-space:nowrap}
+.report-btn:hover{background:var(--accent)}
+
+/* screens */
+.screen{display:none}
+.screen.active{display:block;animation:slideUp .35s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* setup */
+.setup-hero{text-align:center;padding:32px 0 28px}
+.setup-hero h1{font-family:'Syne',sans-serif;font-size:clamp(32px,8vw,50px);font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:10px}
+.setup-hero h1 em{font-style:italic;color:var(--accent)}
+.setup-hero p{color:var(--muted);font-size:14px}
+.setup-panel{background:var(--cream);border:1px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:14px}
+.panel-label{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:12px}
+.level-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.lvl-btn{background:#fff;border:1px solid var(--border);color:var(--ink);padding:10px 4px;border-radius:var(--r);cursor:pointer;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;transition:all .15s;text-align:center;line-height:1.2}
+.lvl-btn small{display:block;font-weight:400;font-size:9px;opacity:.6;margin-top:2px}
+.lvl-btn:hover{border-color:var(--accent);color:var(--accent)}
+.lvl-btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.count-row{display:flex;align-items:center;gap:20px;justify-content:center}
+.cnt-btn{width:44px;height:44px;background:#fff;border:1px solid var(--border);border-radius:50%;font-size:22px;cursor:pointer;color:var(--ink);transition:all .15s;display:flex;align-items:center;justify-content:center}
+.cnt-btn:hover{background:var(--ink);color:var(--paper)}
+.cnt-display{font-family:'Syne',sans-serif;font-size:56px;font-weight:800;letter-spacing:-2px;color:var(--ink);min-width:80px;text-align:center}
+.btn-go{width:100%;padding:18px;background:var(--ink);color:var(--paper);border:none;border-radius:var(--r);font-family:'Syne',sans-serif;font-size:16px;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:all .2s;margin-top:4px}
+.btn-go:hover{background:var(--accent)}
+
+/* progress */
+.progress-bar-wrap{height:3px;background:var(--warm);border-radius:2px;margin-bottom:24px;overflow:hidden}
+.progress-bar-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .5s ease}
+.word-dots{display:flex;gap:6px;justify-content:center;margin-bottom:20px;flex-wrap:wrap}
+.dot{width:28px;height:4px;background:var(--warm);border-radius:2px;cursor:pointer;transition:all .2s}
+.dot.done{background:var(--accent2)}
+.dot.cur{background:var(--accent);transform:scaleY(2)}
+
+/* word card */
+.word-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);margin-bottom:16px;overflow:hidden}
+.wc-top{background:var(--ink);color:var(--paper);padding:18px 22px 14px;display:flex;justify-content:space-between;align-items:flex-start}
+.wc-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wc-level{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;background:var(--accent);padding:3px 8px;border-radius:2px}
+.wc-pos{font-size:11px;font-style:italic;opacity:.6}
+
+/* word image */
+.wc-img-wrap{width:72px;height:72px;border-radius:8px;overflow:hidden;background:#2a2724;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:36px}
+.wc-img-wrap img{width:100%;height:100%;object-fit:cover}
+
+.wc-word{padding:18px 22px 4px;font-family:'Syne',sans-serif;font-size:clamp(38px,9vw,60px);font-weight:800;letter-spacing:-2px;line-height:1;color:var(--ink)}
+.wc-phonetic{padding:0 22px 12px;font-size:15px;font-style:italic;color:var(--muted);border-bottom:1px solid var(--border)}
+.listen-btn{display:inline-flex;align-items:center;gap:6px;margin:10px 22px;background:none;border:1px solid var(--border);color:var(--accent2);padding:6px 14px;border-radius:20px;font-family:'Syne',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.listen-btn:hover,.listen-btn.playing{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+.wc-fields{padding:0 22px 22px;display:flex;flex-direction:column;gap:10px}
+.wc-field{display:flex;gap:12px;align-items:flex-start;padding:11px 13px;background:var(--cream);border-radius:var(--r);border-left:3px solid var(--border)}
+.wc-field.sentence{border-left-color:var(--accent2)}
+.wc-field.meaning{border-left-color:var(--gold)}
+.wc-field.arabic{border-left-color:#2d8a4e;direction:rtl}
+.wc-field-icon{font-size:15px;flex-shrink:0;margin-top:2px}
+.wc-field-lbl{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.wc-field-val{font-size:14px;line-height:1.5;color:var(--ink)}
+.wc-field.arabic .wc-field-lbl{text-align:right}
+.wc-field.arabic .wc-field-val{font-family:Arial,sans-serif;font-size:15px;text-align:right}
+
+.card-nav{display:flex;gap:8px;margin-bottom:10px}
+.nav-btn{flex:1;padding:12px;background:#fff;border:1px solid var(--border);color:var(--ink);border-radius:var(--r);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s}
+.nav-btn:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+.nav-btn:disabled{opacity:.25;cursor:not-allowed}
+.nav-btn.cta{background:var(--accent);color:#fff;border-color:var(--accent)}
+.nav-btn.cta:hover{background:#a33820}
+
+/* practice */
+.practice-hd{text-align:center;margin-bottom:20px}
+.practice-hd h2{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-.5px}
+.practice-hd p{color:var(--muted);font-size:13px;margin-top:4px}
+.p-progress{display:flex;justify-content:space-between;font-family:'Syne',sans-serif;font-size:12px;color:var(--muted);margin-bottom:14px}
+
+/* voice section */
+.voice-section{background:var(--cream);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.voice-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.voice-lbl{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.voice-controls{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.voice-status-wrap{flex:1}
+.mic-btn{width:54px;height:54px;background:var(--ink);border:none;border-radius:50%;color:#fff;font-size:22px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mic-btn:hover{background:var(--accent2)}
+.mic-btn.recording{background:var(--accent);animation:ripple 1s infinite}
+.mic-btn.recorded{background:var(--green)}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(200,71,42,.4)}70%{box-shadow:0 0 0 14px rgba(200,71,42,0)}100%{box-shadow:0 0 0 0 rgba(200,71,42,0)}}
+.voice-result{font-size:13px;color:var(--muted);font-style:italic}
+
+/* score bar */
+.score-bar-wrap{display:none}
+.score-bar-wrap.show{display:block}
+.score-label{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
+.score-bar{height:8px;background:var(--warm);border-radius:4px;overflow:hidden}
+.score-fill{height:100%;border-radius:4px;transition:width .6s ease}
+.score-fill.great{background:var(--green)}
+.score-fill.good{background:var(--gold)}
+.score-fill.poor{background:var(--accent)}
+.score-text{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-top:6px;text-align:center}
+
+/* write practice */
+.practice-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:14px}
+.p-word-display{text-align:center;margin-bottom:16px}
+.p-lbl{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.p-word{font-family:'Syne',sans-serif;font-size:40px;font-weight:800;letter-spacing:-1.5px;color:var(--ink)}
+.p-hint{font-size:12px;font-style:italic;color:var(--muted);margin-top:4px}
+.p-arabic{font-family:Arial,sans-serif;font-size:14px;color:var(--accent2);margin-top:4px;direction:rtl}
+.p-listen{text-align:center;margin-bottom:16px}
+.p-input-wrap{margin-bottom:12px}
+.p-input-wrap label{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:7px}
+.p-input{width:100%;padding:14px;background:var(--cream);border:2px solid var(--border);border-radius:var(--r);font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--ink);outline:none;transition:border-color .2s}
+.p-input:focus{border-color:var(--accent2);background:#fff}
+.p-input.ok{border-color:var(--green);background:rgba(45,138,78,.04)}
+.p-input.fail{border-color:var(--accent);background:rgba(200,71,42,.04);animation:shk .35s}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.check-btn{width:100%;padding:14px;background:var(--ink);color:var(--paper);border:none;border-radius:var(--r);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background .2s}
+.check-btn:hover{background:var(--accent)}
+.feedback{margin-top:10px;padding:11px 14px;border-radius:var(--r);font-family:'Syne',sans-serif;font-size:13px;font-weight:600;text-align:center;display:none}
+.feedback.ok{display:block;background:rgba(45,138,78,.1);color:var(--green)}
+.feedback.fail{display:block;background:rgba(200,71,42,.08);color:var(--accent)}
+
+/* done */
+.done-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:44px 28px;text-align:center}
+.done-mark{font-size:56px;margin-bottom:16px}
+.done-card h2{font-family:'Syne',sans-serif;font-size:34px;font-weight:800;letter-spacing:-1.5px;margin-bottom:8px}
+.done-card p{color:var(--muted);font-size:14px;margin-bottom:28px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:28px}
+.stat{background:var(--cream);border:1px solid var(--border);border-radius:var(--r);padding:14px 8px}
+.stat-n{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;color:var(--accent);display:block}
+.stat-l{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:4px}
+
+/* REPORT MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(26,23,20,.6);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-bg.open{display:flex}
+.modal{background:var(--paper);border-radius:var(--r);width:100%;max-width:560px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column}
+.modal-header{padding:20px 24px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:center}
+.modal-header h3{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;letter-spacing:-.5px}
+.modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);transition:color .15s}
+.modal-close:hover{color:var(--accent)}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+
+.report-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.rs{background:var(--cream);border:1px solid var(--border);border-radius:var(--r);padding:14px;text-align:center}
+.rs-n{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--accent)}
+.rs-l{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:3px}
+
+.report-section-title{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+
+.word-list{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.word-row{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px}
+.word-row-emoji{font-size:20px;flex-shrink:0}
+.word-row-body{flex:1}
+.word-row-word{font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
+.word-row-ar{font-family:Arial,sans-serif;font-size:12px;color:var(--accent2);direction:rtl;text-align:right}
+.word-row-level{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;background:var(--ink);color:var(--paper);padding:2px 7px;border-radius:2px;flex-shrink:0}
+.word-row-score{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;flex-shrink:0;padding:4px 9px;border-radius:20px}
+.word-row-score.great{background:rgba(45,138,78,.12);color:var(--green)}
+.word-row-score.good{background:rgba(184,134,11,.12);color:var(--gold)}
+.word-row-score.poor{background:rgba(200,71,42,.1);color:var(--accent)}
+.word-row-score.none{background:var(--cream);color:var(--muted)}
+
+.clear-btn{width:100%;padding:12px;background:none;border:1px solid var(--accent);color:var(--accent);border-radius:var(--r);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s}
+.clear-btn:hover{background:var(--accent);color:#fff}
+.outline-btn{padding:13px;background:#fff;border:1px solid var(--border);color:var(--ink);border-radius:var(--r);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s}
+.outline-btn:hover{background:var(--ink);color:var(--paper)}
+.outline-btn.accent{border-color:var(--accent2);color:var(--accent2)}
+.outline-btn.accent:hover{background:var(--accent2);color:#fff}
+.filter-btn{padding:5px 12px;background:#fff;border:1px solid var(--border);border-radius:20px;font-family:'Syne',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s}
+.filter-btn:hover{border-color:var(--ink)}
+.filter-btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.quiz-opt{width:100%;padding:14px 16px;background:#fff;border:2px solid var(--border);border-radius:var(--r);font-family:'Syne',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;text-align:right;direction:rtl;display:flex;justify-content:space-between;align-items:center}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent2);background:rgba(58,107,138,.05)}
+.quiz-opt.correct{border-color:var(--green)!important;background:rgba(45,138,78,.08)!important;color:var(--green);font-weight:700}
+.quiz-opt.wrong{border-color:var(--accent)!important;background:rgba(200,71,42,.08)!important;color:var(--accent)}
+.quiz-opt:disabled{cursor:not-allowed}
+.missed-word{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-family:'Syne',sans-serif;font-size:13px}
+.missed-word strong{color:var(--accent)}
+.missed-word span{color:var(--muted);font-size:12px}
+.home-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:6px 12px;border-radius:20px;font-family:'Syne',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap}
+.home-btn:hover{border-color:var(--ink);color:var(--ink)}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:30px;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;z-index:999;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="home-btn" id="homeBtn" onclick="goHome()" style="display:none">← الرئيسية</button>
+      <div class="logo">WordUp <span class="tag">AI</span></div>
+    </div>
+    <div class="header-right">
+      <div class="streak-badge">
+        <span class="streak-num" id="streakNum">0</span>
+        streak 🔥
+      </div>
+      <button class="report-btn" onclick="openReport()">📚 كلماتي</button>
+    </div>
+  </header>
+
+  <!-- ══ SETUP ══ -->
+  <div class="screen active" id="sSetup">
+    <div class="setup-hero">
+      <h1>Learn <em>English</em><br>Every Day</h1>
+      <p>كلمات مع ترجمة عربية، صور، وتقييم صوتي</p>
+    </div>
+    <div class="setup-panel">
+      <div class="panel-label">مستواك (CEFR)</div>
+      <div class="level-grid">
+        <button class="lvl-btn on" onclick="pickLevel(this,'A1')">A1<small>مبتدئ</small></button>
+        <button class="lvl-btn"    onclick="pickLevel(this,'A2')">A2<small>أساسي</small></button>
+        <button class="lvl-btn"    onclick="pickLevel(this,'B1')">B1<small>متوسط</small></button>
+        <button class="lvl-btn"    onclick="pickLevel(this,'B2')">B2<small>فوق المتوسط</small></button>
+        <button class="lvl-btn"    onclick="pickLevel(this,'C1')">C1<small>متقدم</small></button>
+        <button class="lvl-btn"    onclick="pickLevel(this,'C2')">C2<small>إتقان</small></button>
+      </div>
+    </div>
+    <div class="setup-panel">
+      <div class="panel-label">عدد الكلمات اليومية</div>
+      <div class="count-row">
+        <button class="cnt-btn" onclick="changeCount(-1)">−</button>
+        <div class="cnt-display" id="cntDisp">5</div>
+        <button class="cnt-btn" onclick="changeCount(1)">+</button>
+      </div>
+    </div>
+    <button class="btn-go" onclick="startLearning()">ابدأ كلمات اليوم ←</button>
+  </div>
+
+  <!-- ══ LEARN ══ -->
+  <div class="screen" id="sLearn">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="learnBar" style="width:0%"></div>
+    </div>
+    <div class="word-dots" id="wordDots"></div>
+
+    <div class="word-card">
+      <div class="wc-top">
+        <div class="wc-meta">
+          <span class="wc-level" id="wcLevel">A1</span>
+          <span class="wc-pos"   id="wcPos">noun</span>
+        </div>
+        <div class="wc-img-wrap" id="wcImgWrap"><span id="wcEmoji">📖</span></div>
+      </div>
+      <div class="wc-word"     id="wcWord">—</div>
+      <div class="wc-phonetic" id="wcPhonetic">/—/</div>
+      <button class="listen-btn" id="listenBtn" onclick="listenWord()">▶ استمع</button>
+      <div class="wc-fields">
+        <div class="wc-field meaning">
+          <span class="wc-field-icon">📘</span>
+          <div><div class="wc-field-lbl">Meaning</div><div class="wc-field-val" id="wcMeaning">—</div></div>
+        </div>
+        <div class="wc-field arabic">
+          <span class="wc-field-icon">🇸🇦</span>
+          <div><div class="wc-field-lbl">الترجمة</div><div class="wc-field-val" id="wcArabic">—</div></div>
+        </div>
+        <div class="wc-field sentence">
+          <span class="wc-field-icon">💬</span>
+          <div><div class="wc-field-lbl">Example</div><div class="wc-field-val" id="wcSentence">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-nav">
+      <button class="nav-btn" id="prevBtn" onclick="prevWord()" disabled>← السابق</button>
+      <button class="nav-btn" id="nextBtn" onclick="nextWord()">التالي →</button>
+    </div>
+    <button class="nav-btn cta" id="practiceBtn" style="width:100%;display:none;margin-top:8px" onclick="startPractice()">
+      ✏️ ابدأ التمرين
+    </button>
+  </div>
+
+  <!-- ══ PRACTICE ══ -->
+  <div class="screen" id="sPractice">
+    <div class="practice-hd">
+      <h2>التمرين</h2>
+      <p>استمع، انطق، ثم اكتب</p>
+    </div>
+    <div class="p-progress">
+      <span id="pProgressTxt">1 of 5</span>
+      <span id="pAttemptsTxt">محاولات: 0</span>
+    </div>
+
+    <!-- Voice recording -->
+    <div class="voice-section" id="voiceSection">
+      <div id="voiceUnavailable" style="display:none;text-align:center;padding:8px">
+        <div style="font-size:13px;color:var(--accent);font-weight:600;margin-bottom:6px">⚠️ الميكروفون غير متاح في هذه البيئة</div>
+        <div style="font-size:12px;color:var(--muted)">احفظ الملف وافتحه في المتصفح مباشرة لتفعيل التسجيل</div>
+        <button onclick="skipVoice()" style="margin-top:10px;padding:8px 16px;background:var(--ink);color:var(--paper);border:none;border-radius:var(--r);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer">تخطي الصوت والمتابعة</button>
+      </div>
+      <div id="voiceAvailable">
+        <div class="voice-lbl">🎙 انطق الكلمة — اضغط للتسجيل</div>
+        <div class="voice-controls">
+          <button class="mic-btn" id="micBtn" onclick="toggleRecord()">🎤</button>
+          <div class="voice-status-wrap">
+            <div class="voice-result" id="voiceResult">اضغط المايك وانطق الكلمة</div>
+            <audio id="voicePlayback" controls style="display:none;width:100%;margin-top:6px;height:36px"></audio>
+          </div>
+        </div>
+        <div class="score-bar-wrap" id="scoreWrap">
+          <div class="score-label"><span>دقة النطق</span><span id="scorePercent">0%</span></div>
+          <div class="score-bar"><div class="score-fill" id="scoreFill" style="width:0%"></div></div>
+          <div class="score-text" id="scoreText"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Write -->
+    <div class="practice-card">
+      <div class="p-word-display">
+        <div class="p-lbl">اكتب هذه الكلمة:</div>
+        <div class="p-word" id="pWord">—</div>
+        <div class="p-arabic" id="pArabic">—</div>
+        <div class="p-hint" id="pHint">—</div>
+      </div>
+      <div class="p-listen">
+        <button class="listen-btn" onclick="speakPractice()">🔊 استمع مجدداً</button>
+      </div>
+      <div class="p-input-wrap">
+        <label>اكتب الكلمة:</label>
+        <input class="p-input" id="pInput" type="text" placeholder="اكتب هنا…"
+               onkeydown="if(event.key==='Enter')checkWrite()">
+      </div>
+      <button class="check-btn" onclick="checkWrite()">تحقق ←</button>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <!-- ══ DONE ══ -->
+  <div class="screen" id="sDone">
+    <div class="done-card">
+      <div class="done-mark">🎓</div>
+      <h2>أحسنت!</h2>
+      <p>أكملت جلسة اليوم بنجاح.</p>
+      <div class="stats">
+        <div class="stat"><span class="stat-n" id="dWords">0</span><div class="stat-l">كلمات اليوم</div></div>
+        <div class="stat"><span class="stat-n" id="dStreak">0</span><div class="stat-l">أيام متتالية</div></div>
+        <div class="stat"><span class="stat-n" id="dTotal">0</span><div class="stat-l">مجموع الكلمات</div></div>
+      </div>
+      <button class="btn-go" onclick="show('sSetup')">جلسة جديدة →</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+        <button class="outline-btn" onclick="openReport()">📊 كلماتي</button>
+        <button class="outline-btn accent" onclick="startQuiz()">🧪 اختبر نفسك</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ QUIZ ══ -->
+  <div class="screen" id="sQuiz">
+    <div class="practice-hd">
+      <h2>🧪 الاختبار</h2>
+      <p id="quizSubtitle">اختر الترجمة الصحيحة</p>
+    </div>
+    <div class="p-progress">
+      <span id="qProgressTxt">1 / 10</span>
+      <span id="qScoreTxt">✓ 0 &nbsp; ✗ 0</span>
+    </div>
+
+    <!-- Question card -->
+    <div class="word-card" id="quizCard">
+      <div class="wc-top">
+        <div class="wc-meta">
+          <span class="wc-level" id="qLevel">A1</span>
+          <span class="wc-pos" id="qPos">noun</span>
+        </div>
+        <span class="wc-emoji" id="qEmoji">📖</span>
+      </div>
+      <div class="wc-word" id="qWord">—</div>
+      <div class="wc-phonetic" id="qPhonetic">/—/</div>
+      <button class="listen-btn" onclick="speakQuizWord()" style="margin:10px 22px">▶ استمع</button>
+    </div>
+
+    <!-- MCQ options -->
+    <div id="quizOptions" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px"></div>
+
+    <!-- Fill in blank (mode 2) -->
+    <div id="quizFill" style="display:none">
+      <div class="practice-card" style="padding:20px">
+        <div class="p-lbl" style="margin-bottom:8px">اكتب الكلمة بالإنجليزية:</div>
+        <div style="font-size:22px;font-weight:700;text-align:center;margin-bottom:16px;font-family:'Syne',sans-serif;color:var(--accent2)" id="qArabicHint">—</div>
+        <input class="p-input" id="qInput" type="text" placeholder="اكتب هنا…" onkeydown="if(event.key==='Enter')checkFill()">
+        <button class="check-btn" style="margin-top:12px" onclick="checkFill()">تحقق ←</button>
+        <div class="feedback" id="qFeedback"></div>
+      </div>
+    </div>
+
+    <div id="quizNext" style="display:none;margin-top:8px">
+      <button class="nav-btn cta" style="width:100%" onclick="nextQuizQ()">التالي ←</button>
+    </div>
+  </div>
+
+  <!-- ══ QUIZ RESULT ══ -->
+  <div class="screen" id="sQuizResult">
+    <div class="done-card">
+      <div class="done-mark" id="qResultMark">🏆</div>
+      <h2 id="qResultTitle">نتيجة الاختبار</h2>
+      <p id="qResultSub"></p>
+      <div class="stats" style="margin-bottom:20px">
+        <div class="stat"><span class="stat-n" id="qrCorrect">0</span><div class="stat-l">صحيح</div></div>
+        <div class="stat"><span class="stat-n" id="qrWrong">0</span><div class="stat-l">خطأ</div></div>
+        <div class="stat"><span class="stat-n" id="qrPct">0%</span><div class="stat-l">النسبة</div></div>
+      </div>
+      <div id="qrMissed" style="margin-bottom:20px"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="outline-btn" onclick="show('sSetup')">الرئيسية</button>
+        <button class="outline-btn accent" onclick="startQuiz()">إعادة الاختبار</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REPORT MODAL ══ -->
+<div class="modal-bg" id="reportModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h3>📚 كلماتي المحفوظة</h3>
+      </div>
+      <button class="modal-close" onclick="closeReport()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="report-summary">
+        <div class="rs"><div class="rs-n" id="rTotal">0</div><div class="rs-l">كلمات محفوظة</div></div>
+        <div class="rs"><div class="rs-n" id="rStreak">0</div><div class="rs-l">أيام متتالية</div></div>
+        <div class="rs"><div class="rs-n" id="rAvgScore">—</div><div class="rs-l">متوسط النطق</div></div>
+      </div>
+      <!-- Filter by level -->
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px" id="rFilterBtns">
+        <button class="filter-btn on" onclick="filterReport(this,'all')">الكل</button>
+        <button class="filter-btn" onclick="filterReport(this,'A1')">A1</button>
+        <button class="filter-btn" onclick="filterReport(this,'A2')">A2</button>
+        <button class="filter-btn" onclick="filterReport(this,'B1')">B1</button>
+        <button class="filter-btn" onclick="filterReport(this,'B2')">B2</button>
+        <button class="filter-btn" onclick="filterReport(this,'C1')">C1</button>
+        <button class="filter-btn" onclick="filterReport(this,'C2')">C2</button>
+      </div>
+      <div class="word-list" id="reportWordList"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+        <button class="outline-btn accent" onclick="closeReport();startQuiz()">🧪 اختبر نفسك</button>
+        <button class="outline-btn" onclick="exportData()">💾 تصدير البيانات</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+        <label class="outline-btn" style="text-align:center;cursor:pointer" for="importFile">📂 استيراد البيانات</label>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+        <button class="clear-btn" style="margin-top:0" onclick="clearStorage()">🗑️ مسح البيانات</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ WORD DATABASE ══
+const DB = {
+  A1:[
+    {word:"apple",    phonetic:"/ˈæp.əl/",  pos:"noun",      arabic:"تفاحة",        meaning:"A round red or green fruit.",              sentence:"I eat an apple every morning.",             emoji:"🍎", img:"https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=200&q=80"},
+    {word:"book",     phonetic:"/bʊk/",      pos:"noun",      arabic:"كتاب",         meaning:"Pages bound together to read.",             sentence:"She reads a book before bed.",              emoji:"📚", img:"https://images.unsplash.com/photo-1512820790803-83ca734da794?w=200&q=80"},
+    {word:"cat",      phonetic:"/kæt/",      pos:"noun",      arabic:"قطة",          meaning:"A small furry pet animal.",                 sentence:"The cat sleeps on the sofa.",               emoji:"🐱", img:"https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200&q=80"},
+    {word:"door",     phonetic:"/dɔːr/",     pos:"noun",      arabic:"باب",          meaning:"A panel you open to enter a room.",         sentence:"Please close the door.",                   emoji:"🚪", img:"https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200&q=80"},
+    {word:"egg",      phonetic:"/ɛɡ/",       pos:"noun",      arabic:"بيضة",         meaning:"An oval object laid by birds, used as food.",sentence:"I had an egg for breakfast.",               emoji:"🥚", img:"https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=200&q=80"},
+    {word:"fish",     phonetic:"/fɪʃ/",      pos:"noun",      arabic:"سمكة",         meaning:"An animal that swims in water.",             sentence:"We saw a big fish in the lake.",            emoji:"🐟", img:"https://images.unsplash.com/photo-1535591273668-578e31182c4f?w=200&q=80"},
+    {word:"happy",    phonetic:"/ˈhæp.i/",   pos:"adjective", arabic:"سعيد",         meaning:"Feeling or showing pleasure.",               sentence:"She looks very happy today.",               emoji:"😊", img:"https://images.unsplash.com/photo-1547592166-23ac45744acd?w=200&q=80"},
+    {word:"house",    phonetic:"/haʊs/",     pos:"noun",      arabic:"منزل",         meaning:"A building where people live.",              sentence:"They live in a big house.",                emoji:"🏠", img:"https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=200&q=80"},
+    {word:"jump",     phonetic:"/dʒʌmp/",    pos:"verb",      arabic:"يقفز",         meaning:"To push yourself off the ground.",           sentence:"The kids love to jump.",                   emoji:"🏃", img:null},
+    {word:"kind",     phonetic:"/kaɪnd/",    pos:"adjective", arabic:"لطيف",         meaning:"Friendly and generous to others.",           sentence:"She is always kind to everyone.",           emoji:"💛", img:null},
+    {word:"lamp",     phonetic:"/læmp/",     pos:"noun",      arabic:"مصباح",        meaning:"A device that produces light.",              sentence:"Turn on the lamp, it is dark.",             emoji:"💡", img:"https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=200&q=80"},
+    {word:"milk",     phonetic:"/mɪlk/",     pos:"noun",      arabic:"حليب",         meaning:"A white drink from cows.",                  sentence:"I drink a glass of milk every morning.",   emoji:"🥛", img:"https://images.unsplash.com/photo-1563636619-e9143da7973b?w=200&q=80"},
+    {word:"night",    phonetic:"/naɪt/",     pos:"noun",      arabic:"ليل",          meaning:"The dark part of the day.",                 sentence:"The stars shine at night.",                emoji:"🌙", img:"https://images.unsplash.com/photo-1519681393784-d120267933ba?w=200&q=80"},
+    {word:"open",     phonetic:"/ˈoʊ.pən/",  pos:"verb",      arabic:"يفتح",         meaning:"To move something so it is no longer closed.",sentence:"Can you open the window?",                emoji:"🪟", img:null},
+    {word:"park",     phonetic:"/pɑːrk/",    pos:"noun",      arabic:"حديقة عامة",   meaning:"A public area with grass and trees.",        sentence:"We walk in the park on Sundays.",          emoji:"🌳", img:"https://images.unsplash.com/photo-1519331379826-f10be5486c6f?w=200&q=80"},
+  ],
+  A2:[
+    {word:"bridge",   phonetic:"/brɪdʒ/",        pos:"noun",      arabic:"جسر",           meaning:"A structure to cross a river.",              sentence:"We walked across the old bridge.",          emoji:"🌉", img:"https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=200&q=80"},
+    {word:"clean",    phonetic:"/kliːn/",          pos:"adjective", arabic:"نظيف",          meaning:"Free from dirt or mess.",                    sentence:"Keep your room clean.",                    emoji:"🧹", img:null},
+    {word:"dream",    phonetic:"/driːm/",          pos:"noun",      arabic:"حلم",           meaning:"Images in your mind while sleeping.",         sentence:"He had a strange dream last night.",        emoji:"💭", img:null},
+    {word:"enjoy",    phonetic:"/ɪnˈdʒɔɪ/",       pos:"verb",      arabic:"يستمتع",        meaning:"To get pleasure from something.",            sentence:"I enjoy reading on weekends.",              emoji:"😊", img:null},
+    {word:"forest",   phonetic:"/ˈfɒr.ɪst/",      pos:"noun",      arabic:"غابة",          meaning:"A large area covered with trees.",           sentence:"The forest is full of tall trees.",         emoji:"🌲", img:"https://images.unsplash.com/photo-1448375240586-882707db888b?w=200&q=80"},
+    {word:"gather",   phonetic:"/ˈɡæð.ər/",       pos:"verb",      arabic:"يتجمع",         meaning:"To come together in a group.",               sentence:"Friends gather at the park on Fridays.",   emoji:"👨‍👩‍👧", img:null},
+    {word:"honest",   phonetic:"/ˈɒn.ɪst/",       pos:"adjective", arabic:"صادق",          meaning:"Telling the truth.",                         sentence:"It is important to be honest.",             emoji:"🤝", img:null},
+    {word:"invite",   phonetic:"/ɪnˈvaɪt/",       pos:"verb",      arabic:"يدعو",          meaning:"To ask someone to come to an event.",        sentence:"Let us invite our friends to dinner.",      emoji:"✉️", img:null},
+    {word:"journey",  phonetic:"/ˈdʒɜːr.ni/",     pos:"noun",      arabic:"رحلة",          meaning:"A long trip from one place to another.",     sentence:"The journey took three hours.",             emoji:"🚂", img:"https://images.unsplash.com/photo-1488085061387-422e29b40080?w=200&q=80"},
+    {word:"kitchen",  phonetic:"/ˈkɪtʃ.ɪn/",     pos:"noun",      arabic:"مطبخ",          meaning:"The room where food is cooked.",             sentence:"Mom is cooking in the kitchen.",            emoji:"👩‍🍳", img:"https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=200&q=80"},
+    {word:"learn",    phonetic:"/lɜːrn/",          pos:"verb",      arabic:"يتعلم",         meaning:"To gain knowledge or a new skill.",          sentence:"I want to learn a new language.",           emoji:"🎓", img:null},
+    {word:"market",   phonetic:"/ˈmɑːr.kɪt/",     pos:"noun",      arabic:"سوق",           meaning:"A place where goods are bought and sold.",   sentence:"We buy vegetables at the market.",         emoji:"🛒", img:"https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=200&q=80"},
+    {word:"nervous",  phonetic:"/ˈnɜːr.vəs/",     pos:"adjective", arabic:"متوتر",         meaning:"Feeling worried or anxious.",                sentence:"She felt nervous before the exam.",         emoji:"😟", img:null},
+    {word:"outside",  phonetic:"/ˌaʊtˈsaɪd/",     pos:"adverb",    arabic:"في الخارج",     meaning:"Not inside a building.",                     sentence:"The children are playing outside.",         emoji:"🌞", img:null},
+    {word:"polite",   phonetic:"/pəˈlaɪt/",        pos:"adjective", arabic:"مهذب",          meaning:"Having good manners.",                       sentence:"Always be polite to your teachers.",        emoji:"🙏", img:null},
+  ],
+  B1:[
+    {word:"achieve",  phonetic:"/əˈtʃiːv/",        pos:"verb",      arabic:"ينجز / يحقق",  meaning:"To successfully reach a goal.",              sentence:"You can achieve anything with hard work.",  emoji:"🏆", img:"https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=200&q=80"},
+    {word:"benefit",  phonetic:"/ˈben.ɪ.fɪt/",     pos:"noun",      arabic:"فائدة",         meaning:"An advantage or positive effect.",           sentence:"Exercise has many health benefits.",        emoji:"💪", img:null},
+    {word:"career",   phonetic:"/kəˈrɪər/",         pos:"noun",      arabic:"مسيرة مهنية",  meaning:"A profession over a long time.",             sentence:"She built a career in medicine.",           emoji:"👩‍⚕️", img:null},
+    {word:"dedicate", phonetic:"/ˈded.ɪ.keɪt/",     pos:"verb",      arabic:"يكرّس",         meaning:"To devote time or effort to something.",     sentence:"She dedicates hours to her craft.",         emoji:"🎨", img:null},
+    {word:"effect",   phonetic:"/ɪˈfekt/",          pos:"noun",      arabic:"تأثير",         meaning:"A change caused by something else.",         sentence:"The medicine had a good effect.",           emoji:"💊", img:null},
+    {word:"flexible", phonetic:"/ˈflek.sɪ.bl/",     pos:"adjective", arabic:"مرن",           meaning:"Able to change or adapt easily.",             sentence:"Our schedule is quite flexible.",           emoji:"🤸", img:null},
+    {word:"generate", phonetic:"/ˈdʒen.ər.eɪt/",    pos:"verb",      arabic:"يُولّد",        meaning:"To produce or create something.",            sentence:"Solar panels generate clean energy.",       emoji:"☀️", img:"https://images.unsplash.com/photo-1509391366360-2e959784a276?w=200&q=80"},
+    {word:"improve",  phonetic:"/ɪmˈpruːv/",        pos:"verb",      arabic:"يُحسّن",        meaning:"To make something better.",                  sentence:"Practice helps you improve your skills.",   emoji:"📈", img:null},
+    {word:"justice",  phonetic:"/ˈdʒʌs.tɪs/",       pos:"noun",      arabic:"عدالة",         meaning:"Fair and right treatment.",                  sentence:"Everyone deserves justice.",                emoji:"⚖️", img:null},
+    {word:"knowledge",phonetic:"/ˈnɒl.ɪdʒ/",        pos:"noun",      arabic:"معرفة",         meaning:"Facts and information you have learned.",    sentence:"Reading expands your knowledge.",           emoji:"🧠", img:null},
+    {word:"manage",   phonetic:"/ˈmæn.ɪdʒ/",        pos:"verb",      arabic:"يُدير",         meaning:"To be in charge of or handle something.",    sentence:"She manages a team of ten people.",         emoji:"📋", img:null},
+    {word:"observe",  phonetic:"/əbˈzɜːrv/",        pos:"verb",      arabic:"يُلاحظ",        meaning:"To watch carefully or notice.",              sentence:"Scientists observe nature closely.",         emoji:"🔭", img:null},
+    {word:"patient",  phonetic:"/ˈpeɪ.ʃənt/",       pos:"adjective", arabic:"صبور",          meaning:"Able to wait calmly.",                       sentence:"Be patient — good things take time.",       emoji:"⏳", img:null},
+    {word:"resolve",  phonetic:"/rɪˈzɒlv/",         pos:"verb",      arabic:"يحل / يُسوّي",  meaning:"To find a solution to a problem.",           sentence:"They resolved the conflict peacefully.",    emoji:"🕊️", img:null},
+    {word:"succeed",  phonetic:"/səkˈsiːd/",         pos:"verb",      arabic:"ينجح",          meaning:"To achieve what you wanted to do.",          sentence:"Work hard and you will succeed.",           emoji:"🌟", img:null},
+  ],
+  B2:[
+    {word:"adequate",    phonetic:"/ˈæd.ɪ.kwət/",    pos:"adjective", arabic:"كافٍ",           meaning:"Enough for a purpose.",                      sentence:"Make sure you get adequate sleep.",         emoji:"😴", img:null},
+    {word:"collaborate", phonetic:"/kəˈlæb.ər.eɪt/", pos:"verb",      arabic:"يتعاون",         meaning:"To work together on a task.",                sentence:"Teams collaborate to solve problems.",      emoji:"🤝", img:null},
+    {word:"elaborate",   phonetic:"/ɪˈlæb.ər.ət/",   pos:"adjective", arabic:"مُفصّل",          meaning:"Detailed and complicated in design.",        sentence:"He gave an elaborate explanation.",         emoji:"🔍", img:null},
+    {word:"facilitate",  phonetic:"/fəˈsɪl.ɪ.teɪt/", pos:"verb",      arabic:"يُسهّل",          meaning:"To make something easier.",                  sentence:"Technology can facilitate learning.",       emoji:"💻", img:null},
+    {word:"genuine",     phonetic:"/ˈdʒen.ju.ɪn/",   pos:"adjective", arabic:"حقيقي / صادق",   meaning:"Real and exactly what it appears to be.",    sentence:"Her smile seemed genuine and warm.",        emoji:"❤️", img:null},
+    {word:"inevitable",  phonetic:"/ɪnˈev.ɪ.tə.bl/", pos:"adjective", arabic:"حتمي",           meaning:"Certain to happen.",                         sentence:"Change is inevitable in life.",             emoji:"🌊", img:null},
+    {word:"negotiate",   phonetic:"/nɪˈɡoʊ.ʃi.eɪt/", pos:"verb",      arabic:"يُفاوض",         meaning:"To discuss to reach an agreement.",          sentence:"They negotiated a better salary.",          emoji:"🗣️", img:null},
+    {word:"obstacle",    phonetic:"/ˈɒb.stɪ.kl/",    pos:"noun",      arabic:"عقبة",           meaning:"Something that blocks progress.",            sentence:"Fear is the biggest obstacle.",             emoji:"🚧", img:null},
+    {word:"perceive",    phonetic:"/pəˈsiːv/",        pos:"verb",      arabic:"يُدرك",          meaning:"To become aware of something.",              sentence:"How we perceive the world shapes reality.", emoji:"👁️", img:null},
+    {word:"relevant",    phonetic:"/ˈrel.ɪ.vənt/",   pos:"adjective", arabic:"ذو صلة",         meaning:"Closely connected to the matter.",           sentence:"Share only relevant information.",          emoji:"🎯", img:null},
+    {word:"significant", phonetic:"/sɪɡˈnɪf.ɪ.kənt/",pos:"adjective", arabic:"مهم / بارز",     meaning:"Important or having a large effect.",        sentence:"This is a significant discovery.",          emoji:"⭐", img:null},
+    {word:"substantial", phonetic:"/səbˈstæn.ʃl/",   pos:"adjective", arabic:"جوهري / كبير",   meaning:"Of considerable size or importance.",        sentence:"She made a substantial contribution.",      emoji:"💼", img:null},
+    {word:"tolerate",    phonetic:"/ˈtɒl.ər.eɪt/",   pos:"verb",      arabic:"يتحمل / يتسامح",meaning:"To accept something you dislike.",            sentence:"We must learn to tolerate differences.",    emoji:"🌍", img:null},
+    {word:"undermine",   phonetic:"/ˌʌn.dəˈmaɪn/",   pos:"verb",      arabic:"يُقوّض",         meaning:"To weaken something gradually.",             sentence:"Doubt can undermine your confidence.",      emoji:"⚠️", img:null},
+    {word:"versatile",   phonetic:"/ˈvɜːr.sə.tl/",   pos:"adjective", arabic:"متعدد المواهب",  meaning:"Able to be used for many purposes.",         sentence:"She is a versatile and talented artist.",   emoji:"🎭", img:null},
+  ],
+  C1:[
+    {word:"ambiguous",   phonetic:"/æmˈbɪɡ.ju.əs/",  pos:"adjective", arabic:"غامض / ملتبس",  meaning:"Having more than one possible meaning.",     sentence:"The instructions were ambiguous.",          emoji:"🤔", img:null},
+    {word:"benevolent",  phonetic:"/bəˈnev.ə.lənt/",  pos:"adjective", arabic:"خيّر / كريم",   meaning:"Kind and wishing good to others.",           sentence:"She was a benevolent leader.",              emoji:"👑", img:null},
+    {word:"culminate",   phonetic:"/ˈkʌl.mɪ.neɪt/",  pos:"verb",      arabic:"يبلغ ذروته",    meaning:"To reach the highest point.",                sentence:"Years of work culminated in success.",      emoji:"🎯", img:null},
+    {word:"discrepancy", phonetic:"/dɪˈskrep.ən.si/", pos:"noun",      arabic:"تناقض / فارق",  meaning:"A difference between things that should match.",sentence:"There is a discrepancy in the report.",   emoji:"📊", img:null},
+    {word:"eloquent",    phonetic:"/ˈel.ə.kwənt/",    pos:"adjective", arabic:"بليغ / فصيح",   meaning:"Fluent and persuasive in speaking.",         sentence:"He gave an eloquent speech.",               emoji:"🎤", img:null},
+    {word:"fluctuate",   phonetic:"/ˈflʌk.tʃu.eɪt/", pos:"verb",      arabic:"يتذبذب",        meaning:"To rise and fall irregularly.",               sentence:"Prices tend to fluctuate daily.",           emoji:"📉", img:null},
+    {word:"implicit",    phonetic:"/ɪmˈplɪs.ɪt/",    pos:"adjective", arabic:"ضمني",          meaning:"Suggested but not directly expressed.",      sentence:"There was implicit trust between them.",    emoji:"🤝", img:null},
+    {word:"jargon",      phonetic:"/ˈdʒɑːr.ɡən/",    pos:"noun",      arabic:"مصطلحات تخصصية",meaning:"Special words used by a group.",              sentence:"Avoid technical jargon in emails.",         emoji:"📧", img:null},
+    {word:"meticulous",  phonetic:"/mɪˈtɪk.jə.ləs/", pos:"adjective", arabic:"دقيق / مُتقن",  meaning:"Showing great care and attention.",           sentence:"She is meticulous in her research.",        emoji:"🔬", img:null},
+    {word:"nuance",      phonetic:"/ˈnjuː.ɑːns/",     pos:"noun",      arabic:"فروق دقيقة",    meaning:"A subtle difference in meaning.",            sentence:"He understood the nuance of the poem.",     emoji:"🎨", img:null},
+    {word:"obsolete",    phonetic:"/ˌɒb.səˈliːt/",    pos:"adjective", arabic:"متقادم / بائد", meaning:"No longer used or needed.",                  sentence:"This technology is now obsolete.",           emoji:"📼", img:null},
+    {word:"pragmatic",   phonetic:"/præɡˈmæt.ɪk/",    pos:"adjective", arabic:"عملي / براغماتي",meaning:"Dealing with things practically.",           sentence:"We need a pragmatic solution.",             emoji:"🔧", img:null},
+    {word:"scrutinize",  phonetic:"/ˈskruː.tɪ.naɪz/", pos:"verb",      arabic:"يُمحّص / يفحص", meaning:"To examine something very carefully.",        sentence:"Experts scrutinized the new data.",         emoji:"🧐", img:null},
+    {word:"tenacious",   phonetic:"/tɪˈneɪ.ʃəs/",     pos:"adjective", arabic:"متمسك / مثابر", meaning:"Persistent and determined.",                  sentence:"She is a tenacious and driven athlete.",    emoji:"🏅", img:null},
+    {word:"unravel",     phonetic:"/ʌnˈræv.əl/",      pos:"verb",      arabic:"يفك / يكشف",    meaning:"To slowly make sense of something complex.", sentence:"Scientists unravel the mysteries of DNA.",  emoji:"🧬", img:null},
+  ],
+  C2:[
+    {word:"abstruse",     phonetic:"/æbˈstruːs/",       pos:"adjective", arabic:"غامض / مُبهم",   meaning:"Difficult to understand.",                    sentence:"The professor's theory was abstruse.",      emoji:"🧠", img:null},
+    {word:"capricious",   phonetic:"/kəˈprɪʃ.əs/",     pos:"adjective", arabic:"متقلب / نزوي",   meaning:"Changing mood or behavior unpredictably.",    sentence:"The weather is capricious in spring.",      emoji:"🌦️", img:null},
+    {word:"ephemeral",    phonetic:"/ɪˈfem.ər.əl/",    pos:"adjective", arabic:"عابر / زائل",    meaning:"Lasting for a very short time.",              sentence:"Fame is often ephemeral.",                  emoji:"🌸", img:null},
+    {word:"fallacious",   phonetic:"/fəˈleɪ.ʃəs/",     pos:"adjective", arabic:"مغلوط / خاطئ",   meaning:"Based on a false belief.",                    sentence:"That is a fallacious argument.",            emoji:"🚫", img:null},
+    {word:"garrulous",    phonetic:"/ˈɡær.ə.ləs/",     pos:"adjective", arabic:"ثرثار",           meaning:"Excessively talkative.",                       sentence:"The garrulous host talked for hours.",      emoji:"💬", img:null},
+    {word:"harbinger",    phonetic:"/ˈhɑːr.bɪn.dʒər/", pos:"noun",      arabic:"نذير / بادئة",   meaning:"A sign that something is about to happen.",   sentence:"Dark clouds are a harbinger of rain.",      emoji:"⛈️", img:null},
+    {word:"iconoclast",   phonetic:"/aɪˈkɒn.ə.klæst/", pos:"noun",      arabic:"مُعارض التقاليد",meaning:"Someone who challenges cherished beliefs.",    sentence:"She was an iconoclast in her field.",       emoji:"💥", img:null},
+    {word:"juxtapose",    phonetic:"/ˈdʒʌk.stə.poʊz/", pos:"verb",      arabic:"يضع جنباً إلى جنب",meaning:"To place two things side by side.",          sentence:"The artist juxtaposed light and shadow.",   emoji:"🎨", img:null},
+    {word:"laconic",      phonetic:"/ləˈkɒn.ɪk/",      pos:"adjective", arabic:"موجز / مُقتضب",  meaning:"Using very few words.",                        sentence:"His laconic reply surprised everyone.",     emoji:"🤐", img:null},
+    {word:"melancholy",   phonetic:"/ˈmel.ən.kɒl.i/",  pos:"noun",      arabic:"كآبة / حزن عميق",meaning:"A deep feeling of sadness.",                   sentence:"The music filled her with melancholy.",     emoji:"🎻", img:null},
+    {word:"nefarious",    phonetic:"/nɪˈfeər.i.əs/",   pos:"adjective", arabic:"شرير / خسيس",    meaning:"Wicked or criminal in nature.",                sentence:"The villain had nefarious intentions.",     emoji:"😈", img:null},
+    {word:"obfuscate",    phonetic:"/ˈɒb.fʌ.skeɪt/",   pos:"verb",      arabic:"يُعقّد / يُغمّض", meaning:"To make something unclear.",                  sentence:"He tried to obfuscate the truth.",          emoji:"🌫️", img:null},
+    {word:"perspicacious",phonetic:"/ˌpɜːr.spɪˈkeɪ.ʃəs/",pos:"adjective",arabic:"ثاقب / فطن",   meaning:"Having a ready insight into things.",         sentence:"She gave a perspicacious analysis.",        emoji:"🎯", img:null},
+    {word:"sycophant",    phonetic:"/ˈsɪk.ə.fænt/",    pos:"noun",      arabic:"متزلف / مُتملق", meaning:"A person who flatters others to gain favor.", sentence:"The boss was surrounded by sycophants.",    emoji:"🙈", img:null},
+    {word:"ephemeral",    phonetic:"/ɪˈfem.ər.əl/",    pos:"adjective", arabic:"عابر",            meaning:"Lasting only a short time.",                  sentence:"Their joy was ephemeral but beautiful.",    emoji:"🕊️", img:null},
+  ]
+};
+
+// ══ STATE ══
+const S = {
+  level:'A1', count:5, words:[], idx:0,
+  pIdx:0, pAttempts:0, voiceScores:{},
+  streak: +localStorage.getItem('wu_streak')||0,
+  total:  +localStorage.getItem('wu_total') ||0,
+  recognition:null, recognizing:false,
+};
+
+// Persistent word storage
+function getStoredWords(){ try{ return JSON.parse(localStorage.getItem('wu_words')||'[]'); }catch(e){return[];} }
+function saveWord(w, score){
+  const list = getStoredWords();
+  if(!list.find(x=>x.word===w.word)){
+    list.push({word:w.word, arabic:w.arabic, emoji:w.emoji, level:S.level, score: score||null, date: new Date().toLocaleDateString('ar')});
+    localStorage.setItem('wu_words', JSON.stringify(list));
+  }
+}
+
+document.getElementById('streakNum').textContent = S.streak;
+
+// ══ SETUP ══
+function pickLevel(btn,lvl){ document.querySelectorAll('.lvl-btn').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); S.level=lvl; }
+function changeCount(d){ S.count=Math.min(10,Math.max(1,S.count+d)); document.getElementById('cntDisp').textContent=S.count; }
+
+function startLearning(){
+  const pool=[...DB[S.level]].sort(()=>Math.random()-.5);
+  S.words=pool.slice(0,S.count);
+  S.idx=0; S.voiceScores={};
+  buildDots(); showLearnWord(0); show('sLearn');
+}
+
+// ══ LEARN ══
+function buildDots(){
+  const c=document.getElementById('wordDots'); c.innerHTML='';
+  S.words.forEach((_,i)=>{ const d=document.createElement('div'); d.className='dot'; d.onclick=()=>{S.idx=i;showLearnWord(i);}; c.appendChild(d); });
+}
+function updateDots(){
+  document.querySelectorAll('.dot').forEach((d,i)=>{ d.className='dot'+(i<S.idx?' done':'')+(i===S.idx?' cur':''); });
+}
+function showLearnWord(i){
+  const w=S.words[i];
+  document.getElementById('wcLevel').textContent=S.level;
+  document.getElementById('wcPos').textContent=w.pos||'';
+  document.getElementById('wcWord').textContent=w.word;
+  document.getElementById('wcPhonetic').textContent=w.phonetic;
+  document.getElementById('wcMeaning').textContent=w.meaning;
+  document.getElementById('wcArabic').textContent=w.arabic;
+  document.getElementById('wcSentence').textContent=w.sentence;
+
+  // Image or emoji
+  const wrap=document.getElementById('wcImgWrap');
+  if(w.img){
+    wrap.innerHTML=`<img src="${w.img}" alt="${w.word}" onerror="this.parentElement.innerHTML='<span style=font-size:36px>${w.emoji}</span>'">`;
+  } else {
+    wrap.innerHTML=`<span style="font-size:36px">${w.emoji}</span>`;
+  }
+
+  const n=S.words.length;
+  document.getElementById('learnBar').style.width=`${((i+1)/n)*100}%`;
+  document.getElementById('prevBtn').disabled=i===0;
+  document.getElementById('nextBtn').style.display=i<n-1?'':'none';
+  document.getElementById('practiceBtn').style.display=i===n-1?'':'none';
+  updateDots();
+  speak(w.word);
+}
+function nextWord(){if(S.idx<S.words.length-1){S.idx++;showLearnWord(S.idx);}}
+function prevWord(){if(S.idx>0){S.idx--;showLearnWord(S.idx);}}
+function listenWord(){
+  const w=S.words[S.idx]; speak(w.word);
+  const btn=document.getElementById('listenBtn');
+  btn.classList.add('playing'); btn.textContent='🔊 يعزف…';
+  setTimeout(()=>{btn.classList.remove('playing');btn.textContent='▶ استمع';},1800);
+}
+
+// ══ PRACTICE ══
+function startPractice(){ S.pIdx=0; S.pAttempts=0; showPracticeWord(); show('sPractice'); initSpeech(); }
+
+function showPracticeWord(){
+  const w=S.words[S.pIdx];
+  document.getElementById('pWord').textContent=w.word;
+  document.getElementById('pArabic').textContent=w.arabic;
+  document.getElementById('pHint').textContent=`"${w.sentence}"`;
+  document.getElementById('pInput').value='';
+  document.getElementById('pInput').className='p-input';
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('pProgressTxt').textContent=`${S.pIdx+1} of ${S.words.length}`;
+  document.getElementById('pAttemptsTxt').textContent=`محاولات: ${S.pAttempts}`;
+  document.getElementById('rateStep') && (document.getElementById('rateStep').style.display='none');
+  document.getElementById('scoreWrap').className='score-bar-wrap';
+  document.getElementById('voiceResult').textContent='اضغط المايك وانطق الكلمة';
+  document.getElementById('voiceResult').style.color='';
+  document.getElementById('voicePlayback').style.display='none';
+  document.getElementById('voicePlayback').src='';
+  const mb=document.getElementById('micBtn');
+  if(mb){ mb.className='mic-btn'; mb.textContent='🎤'; }
+  isRecording=false;
+  document.getElementById('pInput').focus();
+  speak(w.word);
+}
+
+function speakPractice(){ speak(S.words[S.pIdx].word); }
+
+function checkWrite(){
+  const inp=document.getElementById('pInput');
+  const fb=document.getElementById('feedback');
+  const ans=inp.value.trim().toLowerCase();
+  const cor=S.words[S.pIdx].word.toLowerCase();
+
+  if(ans!==cor){
+    inp.className='p-input fail'; fb.className='feedback fail'; S.pAttempts++;
+    fb.textContent=`✗ حاول مرة أخرى (محاولة ${S.pAttempts})`;
+    document.getElementById('pAttemptsTxt').textContent=`محاولات: ${S.pAttempts}`;
+    setTimeout(()=>{inp.className='p-input';inp.value='';},600);
+    speak(cor); return;
+  }
+
+  // Correct — check voice recorded
+  if(S.voiceScores[S.pIdx]===undefined){
+    inp.className='p-input ok';
+    fb.className='feedback fail';
+    fb.textContent='🎤 سجّل صوتك أولاً ثم اضغط تحقق';
+    document.getElementById('voiceResult').textContent='⬆️ اضغط المايك أولاً';
+    document.getElementById('voiceResult').style.color='var(--accent)';
+    return;
+  }
+
+  inp.className='p-input ok'; fb.className='feedback ok'; fb.textContent='✓ ممتاز! انتقال للكلمة التالية…';
+  saveWord(S.words[S.pIdx], S.voiceScores[S.pIdx]??null);
+  S.pAttempts=0;
+  setTimeout(()=>{ S.pIdx++; S.pIdx>=S.words.length?finish():showPracticeWord(); },900);
+}
+
+// ══ VOICE RECORDING + SCORING ══
+let mediaRecorder=null, audioChunks=[], isRecording=false;
+let recognition=null;
+
+function initSpeech(){
+  // Test mic availability
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    showVoiceUnavailable(); return;
+  }
+  // Init SpeechRecognition for scoring (Chrome/Edge)
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){
+    recognition=new SR();
+    recognition.lang='en-US';
+    recognition.continuous=false;
+    recognition.interimResults=false;
+  }
+}
+
+function showVoiceUnavailable(){
+  document.getElementById('voiceUnavailable').style.display='block';
+  document.getElementById('voiceAvailable').style.display='none';
+}
+
+function skipVoice(){
+  S.voiceScores[S.pIdx]=0;
+  // Allow proceed even without voice
+}
+
+async function toggleRecord(){
+  if(isRecording){ stopRecord(); return; }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    audioChunks=[];
+
+    // Start speech recognition simultaneously for scoring
+    if(recognition){
+      recognition.onresult=e=>{
+        const said=e.results[0][0].transcript.trim().toLowerCase();
+        const cor=S.words[S.pIdx].word.toLowerCase();
+        scoreVoice(said,cor);
+      };
+      recognition.onerror=()=>{};
+      try{ recognition.start(); }catch(e){}
+    }
+
+    mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.ondataavailable=e=>{ if(e.data.size>0) audioChunks.push(e.data); };
+    mediaRecorder.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(audioChunks,{type:'audio/webm'});
+      const url=URL.createObjectURL(blob);
+      const audio=document.getElementById('voicePlayback');
+      audio.src=url; audio.style.display='block';
+      const mb=document.getElementById('micBtn');
+      mb.className='mic-btn recorded'; mb.textContent='🔄';
+      mb.title='اضغط للتسجيل مجدداً';
+      if(!recognition){
+        // No speech recognition — auto score based on attempt
+        S.voiceScores[S.pIdx]=70;
+        showScoreBar(70,'👍 تم التسجيل — استمع للمقارنة');
+      }
+      document.getElementById('voiceResult').textContent='✓ مسجّل — استمع للمقارنة';
+      document.getElementById('voiceResult').style.color='var(--green)';
+    };
+    mediaRecorder.start();
+    isRecording=true;
+    const mb=document.getElementById('micBtn');
+    mb.className='mic-btn recording'; mb.textContent='⏹';
+    document.getElementById('voiceResult').textContent='يسجّل… اضغط للإيقاف';
+    document.getElementById('voiceResult').style.color='var(--accent)';
+    document.getElementById('scoreWrap').className='score-bar-wrap';
+  } catch(err){
+    showVoiceUnavailable();
+  }
+}
+
+function stopRecord(){
+  isRecording=false;
+  if(mediaRecorder && mediaRecorder.state!=='inactive') mediaRecorder.stop();
+  try{ if(recognition) recognition.stop(); }catch(e){}
+}
+
+// Levenshtein similarity 0–100
+function similarity(a,b){
+  if(a===b) return 100;
+  const m=a.length,n=b.length;
+  if(!m||!n) return 0;
+  const dp=Array.from({length:m+1},(_,i)=>i?[i]:Array.from({length:n+1},(_,j)=>j));
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++)
+    dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
+  return Math.round((1-dp[m][n]/Math.max(m,n))*100);
+}
+
+function scoreVoice(said,correct){
+  const score=similarity(said,correct);
+  S.voiceScores[S.pIdx]=score;
+  const label=score>=80?`✓ "${said}" — نطق ممتاز!`:score>=50?`"${said}" — قريب جداً`:`"${said}" — تحتاج تدريباً`;
+  document.getElementById('voiceResult').textContent=label;
+  document.getElementById('voiceResult').style.color=score>=80?'var(--green)':score>=50?'var(--gold)':'var(--accent)';
+  showScoreBar(score, score>=80?'🌟 ممتاز! اكتب الكلمة وتابع':score>=50?'👍 جيد، اكتب الكلمة وتابع':'🔄 تحتاج تدريباً، اكتب الكلمة وتابع');
+}
+
+function showScoreBar(score,msg){
+  document.getElementById('scoreWrap').className='score-bar-wrap show';
+  document.getElementById('scorePercent').textContent=score+'%';
+  const fill=document.getElementById('scoreFill');
+  fill.style.width=score+'%';
+  fill.className='score-fill '+(score>=80?'great':score>=50?'good':'poor');
+  document.getElementById('scoreText').textContent=msg;
+  const inp=document.getElementById('pInput');
+  if(inp.value.trim().toLowerCase()===S.words[S.pIdx].word.toLowerCase()){
+    document.getElementById('feedback').className='feedback ok';
+    document.getElementById('feedback').textContent='✓ كلاهما مكتمل — اضغط تحقق للمتابعة';
+  }
+}
+
+function toggleSpeech(){} // legacy stub
+function stopListen(){}   // legacy stub
+function speakAndPrompt(){ speak(S.words[S.pIdx].word); }
+function setScore(){}     // legacy stub
+
+// ══ FINISH ══
+function finish(){
+  S.streak++; S.total+=S.words.length;
+  localStorage.setItem('wu_streak',S.streak);
+  localStorage.setItem('wu_total',S.total);
+  document.getElementById('streakNum').textContent=S.streak;
+  document.getElementById('dWords').textContent=S.words.length;
+  document.getElementById('dStreak').textContent=S.streak;
+  document.getElementById('dTotal').textContent=S.total;
+  show('sDone');
+}
+
+// ══ REPORT ══
+let reportFilter='all';
+function openReport(){
+  const stored=getStoredWords();
+  document.getElementById('rTotal').textContent=stored.length;
+  document.getElementById('rStreak').textContent=S.streak;
+  const scores=stored.filter(w=>w.score!==null&&w.score>0).map(w=>w.score);
+  document.getElementById('rAvgScore').textContent=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length)+'%':'—';
+  renderWordList(stored, reportFilter);
+  document.getElementById('reportModal').classList.add('open');
+}
+
+function filterReport(btn, lvl){
+  reportFilter=lvl;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderWordList(getStoredWords(), lvl);
+}
+
+function renderWordList(stored, filter){
+  const filtered=filter==='all'?stored:stored.filter(w=>w.level===filter);
+  const list=document.getElementById('reportWordList');
+  if(filtered.length===0){
+    list.innerHTML='<div style="text-align:center;color:var(--muted);padding:20px;font-style:italic">لا توجد كلمات في هذا المستوى بعد</div>';
+    return;
+  }
+  list.innerHTML=filtered.slice().reverse().map(w=>{
+    const sc=w.score;
+    const scClass=!sc||sc===0?'none':sc>=80?'great':sc>=50?'good':'poor';
+    const scTxt=!sc||sc===0?'—':sc+'%';
+    return `<div class="word-row">
+      <span class="word-row-emoji">${w.emoji||'📖'}</span>
+      <div class="word-row-body">
+        <div class="word-row-word">${w.word}</div>
+        <div class="word-row-ar">${w.arabic}</div>
+      </div>
+      <span class="word-row-level">${w.level||''}</span>
+      <span class="word-row-score ${scClass}">${scTxt}</span>
+    </div>`;
+  }).join('');
+}
+
+function closeReport(){ document.getElementById('reportModal').classList.remove('open'); }
+function clearStorage(){
+  localStorage.removeItem('wu_words');
+  localStorage.removeItem('wu_streak');
+  localStorage.removeItem('wu_total');
+  S.streak=0; S.total=0;
+  document.getElementById('streakNum').textContent=0;
+  closeReport();
+  showToast('🗑️ تم مسح البيانات');
+}
+document.getElementById('reportModal').addEventListener('click',e=>{ if(e.target===document.getElementById('reportModal'))closeReport(); });
+
+// ══ QUIZ SYSTEM ══
+const Q={questions:[],idx:0,correct:0,wrong:0,missed:[],mode:'mcq'};
+
+function startQuiz(){
+  const stored=getStoredWords();
+  if(stored.length<4){
+    showToast('تحتاج 4 كلمات محفوظة على الأقل لبدء الاختبار');
+    return;
+  }
+  // Build 10 questions (or all if less), alternating MCQ and fill-in-blank
+  const pool=stored.slice().sort(()=>Math.random()-.5);
+  Q.questions=pool.slice(0,Math.min(10,pool.length));
+  Q.idx=0; Q.correct=0; Q.wrong=0; Q.missed=[];
+  show('sQuiz');
+  showQuizQ();
+}
+
+function showQuizQ(){
+  const q=Q.questions[Q.idx];
+  // Alternate modes: even=MCQ, odd=fill-in-blank
+  Q.mode=Q.idx%2===0?'mcq':'fill';
+
+  document.getElementById('qProgressTxt').textContent=`${Q.idx+1} / ${Q.questions.length}`;
+  document.getElementById('qScoreTxt').textContent=`✓ ${Q.correct} &nbsp; ✗ ${Q.wrong}`;
+  document.getElementById('qLevel').textContent=q.level||'';
+  document.getElementById('qPos').textContent='';
+  document.getElementById('qEmoji').textContent=q.emoji||'📖';
+  document.getElementById('qWord').textContent=q.word;
+  document.getElementById('qPhonetic').textContent='';
+  document.getElementById('quizNext').style.display='none';
+
+  if(Q.mode==='mcq'){
+    document.getElementById('quizSubtitle').textContent='اختر الترجمة الصحيحة للكلمة';
+    document.getElementById('quizOptions').style.display='flex';
+    document.getElementById('quizFill').style.display='none';
+    buildMCQ(q);
+  } else {
+    document.getElementById('quizSubtitle').textContent='اكتب الكلمة الإنجليزية للترجمة';
+    document.getElementById('quizOptions').style.display='none';
+    document.getElementById('quizFill').style.display='block';
+    document.getElementById('qArabicHint').textContent=q.arabic;
+    document.getElementById('qInput').value='';
+    document.getElementById('qInput').className='p-input';
+    document.getElementById('qFeedback').className='feedback';
+    setTimeout(()=>document.getElementById('qInput').focus(),200);
+  }
+  speak(q.word);
+}
+
+function buildMCQ(q){
+  const stored=getStoredWords();
+  // Get 3 wrong options from stored words
+  const others=stored.filter(w=>w.word!==q.word).sort(()=>Math.random()-.5).slice(0,3);
+  const opts=[{arabic:q.arabic,correct:true},...others.map(w=>({arabic:w.arabic,correct:false}))];
+  opts.sort(()=>Math.random()-.5);
+  const container=document.getElementById('quizOptions');
+  container.innerHTML=opts.map((o,i)=>`
+    <button class="quiz-opt" onclick="checkMCQ(this,${o.correct})">
+      <span>${o.arabic}</span>
+      <span style="opacity:.3;font-size:12px">${['أ','ب','ج','د'][i]}</span>
+    </button>`).join('');
+}
+
+function checkMCQ(btn, isCorrect){
+  // Disable all options
+  document.querySelectorAll('.quiz-opt').forEach(b=>b.disabled=true);
+  if(isCorrect){
+    btn.classList.add('correct');
+    Q.correct++;
+  } else {
+    btn.classList.add('wrong');
+    Q.wrong++;
+    Q.missed.push(Q.questions[Q.idx]);
+    // Highlight correct
+    document.querySelectorAll('.quiz-opt').forEach(b=>{
+      if(!b.classList.contains('wrong')) b.classList.add('correct');
+    });
+  }
+  document.getElementById('qScoreTxt').textContent=`✓ ${Q.correct} &nbsp; ✗ ${Q.wrong}`;
+  document.getElementById('quizNext').style.display='block';
+}
+
+function checkFill(){
+  const inp=document.getElementById('qInput');
+  const fb=document.getElementById('qFeedback');
+  const ans=inp.value.trim().toLowerCase();
+  const cor=Q.questions[Q.idx].word.toLowerCase();
+  if(ans===cor){
+    inp.className='p-input ok'; fb.className='feedback ok'; fb.textContent='✓ صحيح!';
+    Q.correct++;
+  } else {
+    inp.className='p-input fail'; fb.className='feedback fail';
+    fb.textContent=`✗ الإجابة الصحيحة: ${Q.questions[Q.idx].word}`;
+    Q.wrong++;
+    Q.missed.push(Q.questions[Q.idx]);
+    inp.disabled=true;
+  }
+  document.getElementById('qScoreTxt').textContent=`✓ ${Q.correct} &nbsp; ✗ ${Q.wrong}`;
+  document.getElementById('quizNext').style.display='block';
+}
+
+function nextQuizQ(){
+  Q.idx++;
+  if(Q.idx>=Q.questions.length){ showQuizResult(); return; }
+  showQuizQ();
+}
+
+function speakQuizWord(){ speak(Q.questions[Q.idx].word); }
+
+function showQuizResult(){
+  const total=Q.questions.length;
+  const pct=Math.round((Q.correct/total)*100);
+  document.getElementById('qrCorrect').textContent=Q.correct;
+  document.getElementById('qrWrong').textContent=Q.wrong;
+  document.getElementById('qrPct').textContent=pct+'%';
+  document.getElementById('qResultMark').textContent=pct>=80?'🏆':pct>=60?'👍':'📚';
+  document.getElementById('qResultTitle').textContent=pct>=80?'ممتاز!':pct>=60?'جيد جداً':'تحتاج مراجعة';
+  document.getElementById('qResultSub').textContent=`أجبت على ${Q.correct} من ${total} بشكل صحيح`;
+  const missedDiv=document.getElementById('qrMissed');
+  if(Q.missed.length>0){
+    missedDiv.innerHTML=`<div style="font-family:'Syne',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px">راجع هذه الكلمات:</div>`+
+      Q.missed.map(w=>`<div class="missed-word"><strong>${w.word}</strong><span>${w.arabic}</span></div>`).join('');
+  } else {
+    missedDiv.innerHTML='';
+  }
+  show('sQuizResult');
+}
+
+// ══ EXPORT / IMPORT ══
+function exportData(){
+  const data={
+    words: getStoredWords(),
+    streak: S.streak,
+    total: S.total,
+    exportDate: new Date().toLocaleDateString('ar'),
+    version: 1
+  };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`wordup-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data.words||!Array.isArray(data.words)) throw new Error('Invalid');
+      const existing=getStoredWords();
+      // Merge: add words not already saved
+      const merged=[...existing];
+      let added=0;
+      data.words.forEach(w=>{
+        if(!merged.find(x=>x.word===w.word)){ merged.push(w); added++; }
+      });
+      localStorage.setItem('wu_words',JSON.stringify(merged));
+      if(data.streak){ S.streak=data.streak; localStorage.setItem('wu_streak',data.streak); document.getElementById('streakNum').textContent=data.streak; }
+      if(data.total){ S.total=data.total; localStorage.setItem('wu_total',data.total); }
+      showToast(`✅ أُضيفت ${added} كلمة جديدة`);
+      openReport();
+    } catch(err){
+      showToast('❌ الملف غير صالح');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value=''; // reset input
+}
+
+// ══ UTILS ══
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+function speak(txt){
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(txt);
+  u.lang='en-US'; u.rate=0.82; speechSynthesis.speak(u);
+}
+function goHome(){
+  show('sSetup');
+}
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('homeBtn').style.display = id==='sSetup' ? 'none' : 'block';
+  window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>
